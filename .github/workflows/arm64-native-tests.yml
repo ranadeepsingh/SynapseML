@@ -1,6 +1,8 @@
 name: ARM64 Native Tests
 
 on:
+  push:
+    branches: [ "ci/vw-linux-arm64-621a" ]
   workflow_dispatch:
   pull_request:
     branches: [ "master", "spark4.0", "spark4.1", "spark4.3" ]
@@ -73,6 +75,22 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.local/bin:$PATH"
           sbt sbtVersion
+
+      - name: Build and test the VW 9.3.0 JNI library on Linux ARM64
+        env:
+          RUNTIME_JAVA_HOME: ${{ steps.runtime.outputs.path }}
+          VW_NATIVE_DIR: ${{ runner.temp }}/vw-linux-aarch64
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          bash tools/native/vw/build-linux.sh aarch64 "$VW_NATIVE_DIR"
+          (cd "$VW_NATIVE_DIR" && sha256sum -c SHA256SUMS)
+          "$RUNTIME_JAVA_HOME/bin/java" -version
+          sbt \
+            'set ThisBuild / Test / javaHome := Some(file(sys.env("RUNTIME_JAVA_HOME")))' \
+            'set vw / Test / javaOptions += ("-Djava.library.path=" + sys.env("VW_NATIVE_DIR"))' \
+            "vw/Test/scalastyle" \
+            "vw/testOnly *VowpalWabbitArmNativeSuite"
 
       - name: Build LightGBM Linux ARM64 natives
         run: |
