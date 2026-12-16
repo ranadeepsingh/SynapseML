@@ -91,6 +91,12 @@ if count != 1:
 cmake_path.write_text(updated, encoding="utf-8")
 PY
 
+# GCC 12 on AArch64 crashes in vect_transform_reduction for this source file.
+if [[ "$(uname -m)" == aarch64 ]]; then
+  printf '\nset_property(SOURCE src/reductions/oja_newton.cc APPEND PROPERTY COMPILE_OPTIONS -fno-tree-loop-vectorize)\n' \
+    >> vowpalwabbit/core/CMakeLists.txt
+fi
+
 mkdir -p "${WORK_DIR}/src/build"
 cd "${WORK_DIR}/src/build"
 
